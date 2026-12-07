@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">快递聚合</string>
     <string name="widget_description">一键打开各平台取件身份码</string>
+    <string name="widget_idcode_description">一键打开取件身份码</string>
 </resources>
