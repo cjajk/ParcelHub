@@ -12,6 +12,31 @@ object DeepLinks {
 
     private const val TAG = "DeepLinks"
 
+    /**
+     * 一键打开「取件身份码」：菜鸟裹裹 → 淘宝 → 拼多多，谁装了走谁。
+     * 驿站扫身份码取件，不需要在 App 里一层层点。
+     */
+    fun openIdCode(context: Context) {
+        if (tryOpen(context, "cainiao://desktop/station_code", "com.cainiao.wireless")) return
+        if (tryOpen(context, "cainiao://", "com.cainiao.wireless")) return
+        if (tryOpenIdentityOnTaobao(context)) return
+        if (tryOpenIdentityOnPdd(context)) return
+        Toast.makeText(context, "未安装菜鸟/淘宝/拼多多，无法打开身份码", Toast.LENGTH_LONG).show()
+    }
+
+    private fun tryOpenIdentityOnTaobao(context: Context): Boolean {
+        val pkg = "com.taobao.taobao"
+        val h5 = "https://pages-fast.m.taobao.com/wow/z/uniapp/1011717/last-mile-fe/end-collect-platform/identity-code?x-ssr=true"
+        if (tryOpen(context, "taobao://m.taobao.com/tbopen/index.html?h5Url=${Uri.encode(h5)}", pkg)) return true
+        return tryOpen(context, h5, pkg)
+    }
+
+    private fun tryOpenIdentityOnPdd(context: Context): Boolean {
+        val pkg = "com.xunmeng.pinduoduo"
+        val uri = "pinduoduo://com.xunmeng.pinduoduo/mdkd/package?tab=ID_CODE&entry_source=11"
+        return tryOpen(context, uri, pkg)
+    }
+
     /** 淘宝身份码 */
     fun openTaobaoIdentity(context: Context) {
         val pkg = "com.taobao.taobao"
