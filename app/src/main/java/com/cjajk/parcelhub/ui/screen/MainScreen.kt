@@ -239,6 +239,7 @@ fun MainScreen(vm: MainViewModel) {
                                     )
                                 }
                             }
+                            item(key = "unrecognized") { UnrecognizedCard(vm) }
                             if (list.isEmpty() && queryResult == null) {
                                 item { EmptyHint(tab) }
                             }
@@ -248,6 +249,7 @@ fun MainScreen(vm: MainViewModel) {
                                     onToggle = { vm.togglePickedUp(item) },
                                     onDelete = { vm.delete(item) },
                                     onSetRemind = { ms -> vm.setRemindAt(item, ms) },
+                                    onEdit = { c, st -> vm.updateRecord(item, c, st) },
                                     modifier = Modifier.animateItem()
                                 )
                             }
@@ -339,7 +341,7 @@ fun MainScreen(vm: MainViewModel) {
             onDismiss = { showPasteImport = false },
             onImport = { raw ->
                 showPasteImport = false
-                val blocks = raw.split(Regex("\\n\\s*\\n|\\n"))
+                val blocks = raw.split(Regex("\\n\\s*\\n|(?=\\s*【)"))
                     .map { it.trim() }
                     .filter { it.isNotBlank() }
                 var count = 0
@@ -1177,10 +1179,12 @@ private fun PackageCard(
     onToggle: () -> Unit,
     onDelete: () -> Unit,
     onSetRemind: (Long?) -> Unit,
+    onEdit: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showEditDialog by remember { mutableStateOf(false) }
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -1287,15 +1291,32 @@ private fun PackageCard(
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             containerColor = CardDark,
-            title = { Text("删除这条记录？", color = TextPrimary) },
-            text = { Text("取件码 ${item.code} 将被永久删除", color = TextSecondary) },
+            title = { Text("记录操作", color = TextPrimary) },
+            text = { Text("取件码 ${item.code}", color = TextSecondary) },
             confirmButton = {
                 TextButton(onClick = { showDeleteDialog = false; onDelete() }) {
                     Text("删除", color = Color(0xFFFF453A), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) { Text("取消", color = TextSecondary) }
+                Row {
+                    TextButton(onClick = { showDeleteDialog = false; showEditDialog = true }) {
+                        Text("编辑", color = AccentBlue, fontWeight = FontWeight.Bold)
+                    }
+                    TextButton(onClick = { showDeleteDialog = false }) { Text("取消", color = TextSecondary) }
+                }
+            }
+        )
+    }
+
+    if (showEditDialog) {
+        EditPackageDialog(
+            code = item.code,
+            station = item.station,
+            onDismiss = { showEditDialog = false },
+            onSave = { newCode, newStation ->
+                showEditDialog = false
+                onEdit(newCode, newStation)
             }
         )
     }
