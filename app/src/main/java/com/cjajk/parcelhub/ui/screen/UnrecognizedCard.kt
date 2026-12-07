@@ -1,7 +1,6 @@
 package com.cjajk.parcelhub.ui.screen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -64,7 +62,8 @@ fun UnrecognizedCard(vm: MainViewModel) {
                     "有 ${list.size} 条短信没认出来",
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    color = MaterialTheme.colorScheme.onTertiaryContainer
                 )
                 TextButton(onClick = { expanded = !expanded }) {
                     Text(if (expanded) "收起" else "去看看")
@@ -72,7 +71,7 @@ fun UnrecognizedCard(vm: MainViewModel) {
             }
             if (!expanded) {
                 Text(
-                    "可能是新型取件短信，点"去看看"手动补录一条",
+                    "可能是新型取件短信，点「去看看」手动补录一条",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.75f)
                 )
@@ -181,7 +180,7 @@ private fun RecoverDialog(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    COUR_KEYS.forEach { name ->
+                    CARRIER_KEYS.forEach { name ->
                         FilterChip(
                             selected = carrier == name,
                             onClick = { carrier = if (carrier == name) "" else name },
@@ -203,4 +202,4 @@ private fun RecoverDialog(
     )
 }
 
-private val COUR_KEYS = listOf("顺丰", "中通", "圆通", "韵达", "申通", "极兔", "京东", "EMS")
+private val CARRIER_KEYS = listOf("顺丰", "中通", "圆通", "韵达", "申通", "极兔", "京东", "EMS")
