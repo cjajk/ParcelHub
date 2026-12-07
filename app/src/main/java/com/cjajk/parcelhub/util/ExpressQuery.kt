@@ -25,7 +25,7 @@ data class ExpressResult(
     val stateText: String
         get() = when (state) {
             0 -> "运输中"
-            1 -> "已揽收"
+            1 -> "已掽收"
             2 -> "问题件"
             3 -> "已签收"
             4 -> "已退签"
@@ -79,6 +79,10 @@ fun guessComCode(nu: String): String? = when {
     nu.startsWith("YT") -> "yuantong"
     nu.startsWith("JT") -> "jtexpress"
     nu.startsWith("JD") -> "jd"
+    nu.startsWith("ZTO") -> "zhongtong"
+    nu.startsWith("YD") -> "yunda"
+    nu.startsWith("STO") -> "shentong"
+    nu.startsWith("DPK") -> "debangwuliu"
     nu.matches(Regex("9[58]\\d{11}")) -> "youzhengguonei"
     else -> null
 }
@@ -133,7 +137,12 @@ object ExpressQuery {
         } catch (e: IOException) {
             throw ExpressQueryException.NetworkError(e)
         }
-        val json = JSONObject(text)
+        val json = try {
+            JSONObject(text)
+        } catch (e: Exception) {
+            // 接口被网关拦掉时返回的是 HTML，这里兜住，别让异常冒到界面
+            throw ExpressQueryException.ServerError("接口返回异常，请稍后重试")
+        }
 
         if (json.optString("status") != "200") {
             val msg = json.optString("message", "查询失败")
@@ -191,6 +200,6 @@ object ExpressQuery {
 
     private fun md5(s: String): String =
         MessageDigest.getInstance("MD5")
-            .digest(s.toByteArray())
+            .digest(s.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02X".format(it) }
 }
