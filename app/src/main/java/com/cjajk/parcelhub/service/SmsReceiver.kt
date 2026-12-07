@@ -14,11 +14,13 @@ import com.cjajk.parcelhub.MainActivity
 import com.cjajk.parcelhub.R
 import com.cjajk.parcelhub.data.PackageStore
 import com.cjajk.parcelhub.data.SmsParser
+import com.cjajk.parcelhub.data.UnrecognizedStore
 import com.cjajk.parcelhub.widget.PickupWidget
 
 class SmsReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_PACKAGE_ARRIVED = "com.cjajk.parcelhub.PACKAGE_ARRIVED"
+        const val ACTION_SMS_UNRECOGNIZED = "com.cjajk.parcelhub.SMS_UNRECOGNIZED"
         const val CHANNEL_ID = "parcel_new"
     }
 
@@ -27,19 +29,29 @@ class SmsReceiver : BroadcastReceiver() {
 
         val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return
         val sender = messages.firstOrNull()?.originatingAddress ?: "未知"
-        val body = messages.joinToString("\n") { it.displayMessageBody ?: "" }
+        // 长短信会被拆成多段，"取件码"和码值可能正好被切开，所以不能再插换行
+        val body = messages.joinToString("") { it.displayMessageBody ?: "" }
 
-        if (BuildConfig.DEBUG) Log.d("SmsReceiver", "短信 from=$sender")
+        if (BuildConfig.DEBUG) Log.d("SmsReceiver", "短信 from=$sender len=${body.length}")
 
         // Receiver 主线程不能做 IO，用 goAsync() 放到后台线程
         val pending = goAsync()
         Thread {
             try {
-                val record = SmsParser.parse(sender, body) ?: return@Thread
+                val result = SmsParser.parseDetailed(sender, body)
+                val record = result.record
+                if (record == null) {
+                    // 解析失败也要留痕，用户可以在首页补录，不再静默丢弃
+                    UnrecognizedStore(context).add(sender, body, result.reason)
+                    context.sendBroadcast(Intent(ACTION_SMS_UNRECOGNIZED).setPackage(context.packageName))
+                    return@Thread
+                }
                 PackageStore(context).add(record)
                 PickupWidget.refresh(context)
                 context.sendBroadcast(Intent(ACTION_PACKAGE_ARRIVED).setPackage(context.packageName))
                 showNotification(context, record.id, record.code, record.station)
+            } catch (t: Throwable) {
+                if (BuildConfig.DEBUG) Log.e("SmsReceiver", "处理短信失败", t)
             } finally {
                 pending.finish()
             }
